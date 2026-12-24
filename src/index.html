@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>豆屿 Beadly · 拼豆工作室</title>
+<meta name="theme-color" content="#faf9ff">
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="style.css">
+<script>
+try{
+ const look=JSON.parse(localStorage.getItem('beadly.preferences.1'))?.look
+ if(look==='dark'||(look==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.dataset.mode='dark'
+}catch{}
+</script>
+</head>
+<body data-home>
+<div id="scenery" data-wall="petal" aria-hidden="true"><div id="wall"></div><div id="dust"></div></div>
+<header>
+<div class="identity"><button id="homeBrand" class="brand" aria-label="豆屿，返回首页" title="返回首页"><img src="logo.svg" alt="">豆屿 <b>Beadly</b><span id="editorBack">首页</span></button><span class="sep"></span>
+<button id="clockButton" data-open="clock" aria-label="时钟" title="时钟与校时"><span id="skyIcon"></span><time id="wallTime">--:--</time></button></div>
+<nav>
+<button data-page="convert"><i data-i="image"></i>图片转拼豆</button>
+<button data-page="edit" class="active"><i data-i="pen"></i>自由编辑</button>
+<button data-page="album"><i data-i="album"></i>拼豆图集</button>
+<button data-page="board"><i data-i="board"></i>毛毡板</button>
+</nav>
+<div class="actions" id="headTools">
+<button id="musicButton" data-open="music" title="音乐播放器" aria-label="音乐播放器"><i data-i="music"></i><canvas id="miniBands" width="52" height="36" hidden></canvas></button>
+<button id="timerButton" data-open="timer" aria-label="番茄钟" title="番茄钟"><i data-i="timer"></i><span id="miniTime">番茄钟</span></button>
+<button id="wallButton" data-open="wallpaper" aria-label="更换背景" title="更换背景"><i data-i="image"></i><span>更换背景</span></button>
+<button id="nightDay" aria-label="切换明暗"><i data-i="night"></i></button>
+<button id="prefsButton" data-open="prefs" aria-label="设置" title="设置"><i data-i="gear"></i></button>
+<button id="help" title="使用帮助"><i data-i="help"></i></button><span class="sep"></span><button class="primary" id="export"><i data-i="download"></i>导出图纸</button></div>
+</header>
+<dialog id="studioPanel" aria-labelledby="studioTitle">
+<h3><span id="studioTitle"></span><button id="panelClose" aria-label="关闭面板"><i data-i="x"></i></button></h3>
+<section id="clockPanel" hidden>
+<div class="timeFace"><span id="dayText"></span><time id="fullTime"></time><span id="zone"></span></div>
+<div class="settingRow"><label for="clockFormat">24 小时制</label><input id="clockFormat" type="checkbox" role="switch"></div>
+<div class="settingRow"><label for="seconds">顶部显示秒数</label><input id="seconds" type="checkbox" role="switch"></div>
+<div class="settingRow"><small id="syncStatus" role="status"></small><button class="text" id="resync"><i data-i="reset"></i>重新校时</button></div>
+<button class="sceneLink" data-open="prefs"><span id="currentSky"></span><span>环境设置</span></button>
+</section>
+<section id="musicPanel" hidden>
+<div id="songDisplay"><canvas id="spectrum" width="620" height="130" aria-label="实时音乐频谱"></canvas><strong id="songName">还没有音乐</strong></div>
+<div class="seekLine"><time id="musicNow">0:00</time><input id="musicSeek" type="range" aria-label="播放进度" min="0" max="1000" value="0"><time id="musicEnd">0:00</time></div>
+<div class="trackButtons"><button id="musicLoop" title="单曲循环" aria-label="单曲循环"><i data-i="loop"></i></button><button id="musicPrev" aria-label="上一首"><i data-i="skip"></i></button><button class="primary" id="musicPlay" aria-label="播放"><i data-i="play"></i></button><button id="musicNext" aria-label="下一首"><i data-i="skip"></i></button><label title="音乐音量" for="musicVolume"><i data-i="volume"></i></label></div>
+<div class="volumeLine"><label for="musicVolume">音乐音量</label><input type="range" id="musicVolume" min="0" max="100"></div>
+<div class="volumeLine"><label for="tapVolume">放豆音效</label><input type="range" id="tapVolume" min="0" max="100"><input id="tapOn" type="checkbox" role="switch" aria-label="放豆音效"></div>
+<button id="musicTone" class="text" aria-haspopup="dialog" aria-controls="toneDialog"><i data-i="tune"></i>放豆音色<span id="toneName"></span></button>
+<h4>我的歌单 <small id="trackCount"></small></h4>
+<input id="trackFile" type="file" multiple accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.aac" hidden>
+<button id="trackDrop"><i data-i="plus"></i>拖入音乐或点击添加</button>
+<small id="trackNote" role="status">歌单保存在本机，收起播放器后音乐继续播放</small>
+<div id="trackList"></div>
+</section>
+<section id="timerPanel" hidden>
+<div id="projectClock" hidden><div><small>图纸累计用时</small><b id="projectName"></b><time id="projectTime">00:00:00</time></div><button class="text" id="projectPause">暂停计时</button></div>
+<small id="projectEmpty">从拼豆图集打开图纸，即可累计制作时长。</small>
+<div class="segments" id="timerPhases"><button data-phase="focus">专注</button><button data-phase="short">短休息</button><button data-phase="long">长休息</button></div>
+<div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93"/><circle id="arc" cx="100" cy="100" r="93" pathLength="1"/></svg>
+<div><small id="phaseName"></small><time id="remaining" role="timer">25:00</time><div id="cycleDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></div>
+<div class="pomActions"><button id="restart" title="重置计时" aria-label="重置计时"><i data-i="reset"></i></button><button id="startTimer" class="primary">开始专注</button><button id="nextPhase" title="跳过此阶段" aria-label="跳过此阶段"><i data-i="skip"></i></button></div>
+<div id="timerNote" role="status"></div>
+<div class="settingRow totals"><span>今日专注</span><b id="todayCount"></b></div>
+<details id="durationControls"><summary>计时设置</summary>
+<div id="durations"><label>专注<input type="number" id="focusMinutes" min="1" max="120" required></label><label>短休息<input type="number" id="shortMinutes" min="1" max="60" required></label><label>长休息<input type="number" id="longMinutes" min="1" max="60" required></label></div>
+<small>单位为分钟。每完成 4 次专注，进入长休息。计时中修改时长将在下一轮生效。</small>
+<div class="settingRow"><label for="bell">结束提示音</label><input id="bell" type="checkbox" role="switch"></div></details>
+</section>
+<section id="wallpaperPanel" hidden>
+ <div id="backdrops" aria-label="内置背景">
+  <button data-bg="petal"><span></span>樱花汽水</button>
+  <button data-bg="mist"><span></span>薄荷晨雾</button>
+ </div>
+ <div id="myPhoto" hidden>
+  <button id="usePhoto"><span></span>我的图片</button>
+  <button id="forgetPhoto" class="text">移除图片</button>
+ </div>
+ <button id="uploadWall"><i data-i="upload"></i>上传背景图片</button>
+ <input type="file" id="wallFile" hidden accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp">
+ <small id="wallStatus" role="status">背景仅保存在当前浏览器，不会上传。</small>
+ <hr>
+ <div class="settingRow"><label for="softness">模糊</label><output for="softness"></output></div>
+ <input type="range" min="0" max="25" id="softness" value="0">
+ <div class="settingRow"><label for="shadeWall">压暗</label><output for="shadeWall"></output></div>
+ <input type="range" min="0" max="75" id="shadeWall" value="0">
+ <div id="positionWall" hidden>
+  <div class="settingRow"><label for="wallX">水平位置</label><output for="wallX"></output></div>
+  <input type="range" min="0" max="100" id="wallX" value="50">
+  <div class="settingRow"><label for="wallY">垂直位置</label><output for="wallY"></output></div>
+  <input type="range" min="0" max="100" id="wallY" value="50">
+ </div>
+ <div class="settingRow"><label for="alsoWork">编辑区显示淡化背景</label><input type="checkbox" role="switch" id="alsoWork" checked></div>
+ <div class="settingRow"><button id="wallDefault" class="text"><i data-i="reset"></i>恢复默认背景</button><button class="primary" id="wallDone">完成</button></div>
+</section>
+<section id="prefsPanel" hidden>
+<h4 id="lookLabel">界面外观 <small id="lookStatus" role="status"></small></h4>
+<div class="segments" id="appearances" role="radiogroup" aria-label="界面外观">
+<label><input type="radio" name="appearance" value="light"><span><i data-i="day"></i>浅色</span></label>
+<label><input type="radio" name="appearance" value="dark"><span><i data-i="night"></i>深色</span></label>
+<label><input type="radio" name="appearance" value="system"><span>跟随系统</span></label>
+</div>
+<div class="settingRow"><label for="fadeTime">明暗渐变时长</label><select id="fadeTime"><option value="800">0.8 秒</option><option value="1400" selected>1.4 秒</option><option value="2000">2.0 秒</option></select></div>
+<div class="settingRow"><label>主题配色</label><small id="themeName"></small></div><div id="themeOptions"></div>
+<button data-open="wallpaper" class="sceneLink"><span><i data-i="image"></i>更换背景</span><span id="wallName"></span></button>
+<hr><h4>3D 环境光 <small id="skyStatus"></small></h4>
+<div class="settingRow"><label for="autoSky">跟随本地时间</label><input type="checkbox" role="switch" id="autoSky"></div>
+<div id="skyOptions"></div>
+<div class="settingRow"><label for="ambientLevel">环境光强度</label><output id="ambientOut" for="ambientLevel"></output></div>
+<input id="ambientLevel" type="range" min="0" max="90" step="5">
+<small id="skyHint"></small>
+<hr><div class="settingRow"><label for="saveDraft">自动保存自由编辑草稿</label><input type="checkbox" role="switch" id="saveDraft"></div>
+<div class="settingRow"><button class="text" id="openGuide"><i data-i="help"></i>使用帮助</button><button class="text" id="restorePrefs"><i data-i="reset"></i>恢复外观与灯光</button></div>
+</section>
+</dialog>
+<section id="launch" aria-label="豆屿首页">
+ <div class="dayView">
+  <button id="dayClock" data-open="clock" title="本地时钟与校时"><time id="clockFace">--:--</time><span id="pixelTime" aria-hidden="true"></span></button>
+  <div class="dateBand"><span id="homeDate"></span></div>
+ </div>
+ <div class="launchLinks">
+  <button data-go="convert"><span class="pixelArt" aria-hidden="true"></span>图片转拼豆</button>
+  <button data-go="edit"><span class="pixelArt" aria-hidden="true"></span>自由编辑</button>
+  <button data-go="album"><span class="pixelArt" aria-hidden="true"></span>拼豆图集</button>
+  <button data-go="board"><span class="pixelArt" aria-hidden="true"></span>毛毡板</button>
+ </div>
+</section>
+<main id="main">
+<aside id="settings" class="panel" hidden>
+<section>
+<h3><span id="sourceTitle">原始图片</span><button id="choose" class="text"><i data-i="upload"></i>选择图片</button></h3>
+<div id="cpOriginal"><button id="drop" class="vacant" title="点击或拖入图片"><canvas id="original"></canvas><span><i data-i="image"></i>点击或拖入图片</span></button>
+<button id="preEdit" hidden><i data-i="pen"></i>预编辑</button></div>
+<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden id="file">
+</section>
+<section class="params">
+<h3>转换参数<button id="defaults" title="恢复默认参数"><i data-i="reset"></i></button></h3>
+<div class="control"><label for="resolution" title="等比居中，短边留空，围边计入板内">方板边长</label><output id="resolutionOut" for="resolution"></output></div>
+<input id="resolution" type="range" min="8" max="150" value="48">
+<div id="boardWidths" role="group" aria-label="2.6 毫米拼豆板边长">
+<button type="button" value="52" title="小板 · 52 × 52 格" aria-controls="resolution">小板 <b>52</b></button>
+<button type="button" value="78" title="中板 · 78 × 78 格" aria-controls="resolution">中板 <b>78</b></button>
+<button type="button" value="104" title="大板 · 104 × 104 格" aria-controls="resolution">大板 <b>104</b></button>
+</div>
+<div class="control"><label for="limit">最大颜色数</label><output id="limitOut"></output></div>
+<input id="limit" title="在色数上限内兼顾大色块与小面积重点色" type="range" min="2" max="64" value="17">
+<label for="pal">拼豆色板</label>
+<div class="select"><select id="pal"><option value="all">MARD · 221 色</option><option value="soft">MARD · 浅色系</option><option value="gray">MARD · 黑白灰</option></select><i data-i="chevron"></i></div>
+<div class="cleanRow"><label for="noise">去杂色</label><select id="noise" title="将零散的少量近似色并入常用色号，再清理局部杂点。轻度保留更多色阶，强力合并更多近色。"><option value="0">关闭</option><option value="1">轻度</option><option value="2" selected>标准</option><option value="3">强力</option></select></div>
+<div class="cleanRow"><label for="smooth">轮廓平滑</label><select id="smooth" title="对照原图修整边缘，优先保留细线、尖角和镂空"><option value="0">关闭</option><option value="1" selected>轻度</option><option value="2">标准</option><option value="3">强力</option></select></div>
+<div class="cleanRow"><label for="border">轮廓围边</label><select id="border" title="沿外轮廓加一圈，保留内部镂空"><option value="none">不围边</option><option value="H7">黑色一圈</option><option value="H1">透明一圈</option></select></div>
+<div class="cutActions"><button id="remove" disabled>一键去背景</button><button id="whiteOnly" disabled title="仅清除与图片边缘相连的白色背景">只去白底</button><button id="adjustMask" disabled>手动调整</button></div>
+<div id="maskState" class="control" hidden><small id="cutLabel">棋盘格为空格</small><button class="text" id="restoreMask">恢复背景</button></div>
+</section>
+<button class="primary large" id="generate"><i data-i="spark"></i>生成拼豆图</button>
+</aside>
+<aside class="panel" id="editor">
+<h3>编辑工具<button id="blank" class="text"><i data-i="plus"></i>新建画布</button></h3>
+<div id="blueActions"><button id="importGuide" class="text"><i data-i="grid"></i>导入蓝图</button><span class="tapTools"><button id="tapSound"></button><button id="editTone" aria-label="放豆音色" aria-haspopup="dialog" aria-controls="toneDialog" title="调节放豆音色"><i data-i="tune"></i>音色</button></span></div>
+<div id="guideOptions" hidden><label for="guideOn">显示蓝图</label><input id="guideOn" type="checkbox" checked role="switch"><button id="guideOff" class="text">移除蓝图</button></div>
+<input type="file" id="guideFile" hidden accept="image/png,image/jpeg,image/webp,image/bmp,image/gif,.json,.csv">
+<div class="tools" id="tools"></div>
+<div class="tools history" id="mirrorTools">
+ <button id="mirrorLR" title="以画板中线为轴交换左右两侧"><i data-i="mirrorX"></i>左右镜像</button>
+ <button id="mirrorUD" title="以画板中线为轴交换上下两侧"><i data-i="mirrorY"></i>上下镜像</button>
+</div>
+<label id="mirrorOption" hidden><input type="checkbox" id="mirrorGuide" checked>同步翻转蓝图</label>
+<div class="tools history"><button id="undo" title="撤销 Ctrl Z"><i data-i="undo"></i>撤销</button><button id="redo" title="重做 Ctrl Y"><i data-i="redo"></i>重做</button><button id="clear" title="清空画布"><i data-i="trash"></i>清空</button></div>
+<div class="control switchrow"><label for="bead">豆粒视图</label><input type="checkbox" role="switch" id="bead" checked></div><section id="colors"><h3>拼豆色板 <small>H1 透明 · H2 白色</small></h3><div class="control"><div id="ink"></div><input id="find" placeholder="搜索色号或名称" maxlength="3"></div><div id="swatches"></div></section>
+</aside>
+<div id="work">
+<button id="hideL" class="fold" aria-label="收起左侧栏" title="收起左侧栏"><i data-i="chevron"></i></button>
+<button id="hideR" class="fold" aria-label="收起右侧栏" title="收起右侧栏"><i data-i="chevron"></i></button>
+<div id="welcome" hidden><button id="bigUpload"><i data-i="upload"></i><b>拖入图片，开始拼豆</b><span>可先添加文字和图案，也可直接生成</span></button></div>
+<div class="tabs"><button data-view="flat" class="active"><i data-i="grid"></i>拼豆板</button><button data-view="model" disabled><i data-i="cube"></i>3D 预览</button></div>
+<div id="stage">
+<canvas id="shade"></canvas><canvas id="render"></canvas><canvas id="sparkles" aria-hidden="true" hidden></canvas><canvas id="plane"></canvas>
+<div id="pickPreview" hidden></div>
+</div>
+<div id="footer">
+<div class="dock">
+<div class="bar"><button id="minus" title="缩小"><i data-i="minus"></i></button><button id="scale" title="还原视角">100%</button><button id="plus" title="放大"><i data-i="plus"></i></button><span class="sep"></span><button id="fit" title="还原视角"><i data-i="fit"></i></button><button id="expand" title="专注模式"><i data-i="expand"></i></button></div>
+<button id="iron" hidden><i data-i="iron"></i>熨烫预览</button>
+<button id="finish" disabled class="primary"><i data-i="check"></i>完成编辑</button>
+<button id="resume" class="primary" hidden><i data-i="pen"></i>继续编辑</button>
+<button id="codes" hidden><i data-i="tag"></i>显示色号</button>
+</div>
+<p id="tip"></p>
+</div>
+<div id="lighting" hidden><label for="light">正面光</label><input type="range" min="75" max="90" step="1" value="90" id="light"><button id="lightReset" title="恢复默认正面光亮度">90%</button><button id="sceneButton" data-open="prefs" title="设置环境光" aria-label="设置环境光"></button></div>
+<button id="flip" hidden><i data-i="rotate"></i><span>查看背面</span></button>
+</div>
+<aside id="heat" class="panel" hidden>
+<h3><span><i data-i="iron"></i>熨烫预览</span><button id="closeHeat" title="关闭熨烫设置"><i data-i="x"></i></button></h3>
+<section class="heating">
+<div class="control"><label for="melt">熔合程度</label><output id="pct">原豆</output></div>
+<div class="control heatline"><button id="play" title="播放热熔过程"><i data-i="play"></i></button><input id="melt" aria-label="熔合程度" type="range" value="0" min="0" max="1.2" step="0.01"></div>
+<div class="phases"><button data-melt="0">轻熔</button><button data-melt="0.5">标准</button><button data-melt="1">全熔</button><button data-melt="1.2">过熔</button></div>
+<p id="meltHint" aria-live="polite"></p>
+</section>
+<section><label>烫面选择</label>
+<div id="sides"><button data-side="front">仅正面</button><button data-side="back">仅背面</button><button data-side="both">双面</button></div></section>
+<section><div class="control"><label>表面纹理</label><small id="metal"></small></div>
+<div id="facePicker" role="group" aria-label="编辑烫面" hidden>
+<button data-face="front">正面<small></small></button><button data-face="back">背面<small></small></button>
+</div>
+<div class="textures"></div></section>
+<section class="adjust"><div class="control"><label for="strength">纹理强度</label><output id="strengthOut"></output></div>
+<input id="strength" type="range" min="0" max="1" step=".01" value=".65">
+<div class="control"><label for="rough">高光粗糙度</label><output id="roughOut"></output></div>
+<input id="rough" type="range" min="0" max="1" step=".01" value=".72"></section>
+<button class="primary large" id="doneHeat"><i data-i="check"></i>完成熨烫</button>
+</aside>
+<aside class="panel" id="stats">
+<h3>用豆统计<span><button id="mergeColors" class="text" aria-haspopup="dialog" aria-controls="mergeDialog"><i data-i="merge"></i>合并颜色</button><button id="csv" title="下载用豆清单 CSV"><i data-i="download"></i></button></span></h3>
+<div id="mergeHistory" hidden><button id="mergeUndo"><i data-i="undo"></i>撤销</button><button id="mergeRedo"><i data-i="redo"></i>重做</button></div>
+<div class="summary"><div><small>拼豆总数</small><strong id="total"></strong></div><div><small>颜色种类</small><strong id="ncolors"></strong></div></div>
+<div id="distribution"></div>
+<section id="guideStats" hidden>
+<div class="segments"><button id="targetMode">蓝图进度</button><button id="placedMode">实际用豆</button></div>
+<div id="guideSummary"></div><progress id="guideProgress"></progress></section>
+<button id="cancelFocus" hidden></button>
+<div id="suggested" hidden></div><div class="line labels"><span>色号</span><span>数量</span><span>占比</span></div>
+<div id="rows"></div>
+<div id="structure" role="status" hidden></div><div id="size"></div>
+<button id="toGuide" class="text" hidden><i data-i="grid"></i>用作蓝图</button>
+<button id="albumSave" class="primary large"><i data-i="album"></i>存入图集</button>
+<button class="secondary large" id="save"><i data-i="pin"></i>放到毛毡板</button>
+</aside>
+</main>
+<section id="album" hidden>
+<div class="albumTop"><h2><i data-i="album"></i>拼豆图集 <small id="albumCount"></small></h2><button id="albumNew" class="primary"><i data-i="plus"></i>新建图纸</button></div>
+<p>点击图纸继续拼豆，累计用时可在番茄钟中查看。图集保存在当前浏览器。</p>
+<div id="albumEmpty"><i data-i="album"></i><h3>还没有收藏的图纸</h3><p>在自由编辑或图片转拼豆中点击「存入图集」，下次就能接着拼。</p><button id="albumStart" class="primary">去自由编辑</button></div>
+<div id="albumList"></div>
+</section>
+<div id="gallery" hidden>
+<div class="galleryTop"><h2>我的毛毡板 <small id="count"></small></h2><div class="actions" id="felts"></div><button class="primary" id="add"><i data-i="plus"></i>添加当前作品</button></div>
+<div id="felt"></div>
+<div id="boardtools" class="bar"></div>
+</div>
+<dialog id="composer" aria-labelledby="composeTitle">
+ <div class="cpHead">
+  <h3 id="composeTitle"><i data-i="pen"></i>图片预编辑</h3>
+  <div class="cpRow">
+   <button id="cpUndo" title="撤销" aria-label="撤销预编辑"><i data-i="undo"></i></button>
+   <button id="cpRedo" title="重做" aria-label="重做预编辑"><i data-i="redo"></i></button>
+   <button id="cpClose" aria-label="取消预编辑"><i data-i="x"></i></button>
+  </div>
+ </div>
+ <div class="cpLayout">
+  <section class="cpStudio">
+   <div class="segments" id="cpModes">
+    <button id="cpArt"><i data-i="image"></i>编辑图片</button>
+    <button id="cpGrid"><i data-i="grid"></i>拼豆预览</button>
+   </div>
+   <div id="cpPad"><canvas id="cpCanvas" tabindex="0" aria-label="图片画布，拖动选中内容或用方向键移动"></canvas></div>
+   <div id="cpInfo"><div id="cpCaption" role="status"></div><button id="cpSuggest" class="text" hidden></button></div>
+  </section>
+  <section id="cpTools">
+   <section id="cpFrame">
+    <h4>画面调整<button id="cpResetFrame" class="text" title="恢复本次打开时的画幅和方向"><i data-i="reset"></i>还原画面</button></h4>
+    <div id="cpTransform">
+     <button id="cpCrop"><i data-i="crop"></i>裁剪</button>
+     <button data-frame="left" title="逆时针旋转 90°"><i data-i="turnLeft"></i>左转</button>
+     <button data-frame="right" title="顺时针旋转 90°"><i data-i="turnRight"></i>右转</button>
+    </div>
+   </section>
+   <section id="cpCut" hidden>
+    <h4>裁剪画面<output id="cpDimensions"></output></h4>
+    <div id="cpRatios"><button value="0">自由</button><button value="1">1:1</button><button value="0.75">3:4</button><button value="1.3333333333333333">4:3</button><button value="1.7777777777777777">16:9</button></div>
+    <div class="cpPair"><button id="cpAbortCut">取消裁剪</button><button class="primary" id="cpDoCut">完成裁剪</button></div>
+   </section>
+   <section id="cpRefine" hidden>
+    <h4>去杂色</h4><div id="cpStrength"><button value="0">关闭</button><button value="1">轻度</button><button value="2">标准</button><button value="3">强力</button></div>
+    <div class="cpNote">少量散点会并入相近的常用色。调高档位可合并更多近色。</div>
+    <h4>保护细节<button class="text" id="cpClearKeep">清除保护</button></h4>
+    <div class="cpPair"><button id="cpKeep"><i data-i="pen"></i>保护笔</button><button id="cpUnkeep">擦除保护</button></div>
+    <div class="cpRange"><label for="cpBrush">笔径</label><input type="range" id="cpBrush" min="1" max="11" step="2" value="3"><output for="cpBrush"></output></div>
+    <div class="cpNote">涂过的格子保留去杂色和轮廓平滑前的色号。再次点击画笔查看成品，紫色标记不会导出。</div>
+   </section>
+   <div id="cpDecor">
+   <div id="cpAdd">
+    <button id="cpText"><strong aria-hidden="true">T</strong>添加文字</button>
+    <button id="cpImport"><i data-i="upload"></i>导入素材</button>
+   </div>
+   <input type="file" id="cpFile" hidden multiple accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,.txt,.ttf,.otf,.woff,.woff2">
+   <div class="cpNote">支持图片、TXT 文本及字体文件</div>
+   <h4>像素图案</h4><div id="cpStickers"></div>
+   <div id="cpProps" hidden>
+    <div id="cpWords">
+     <h4><label for="cpValue">文字内容</label><button id="cpBold" title="加粗" aria-label="加粗">B</button></h4>
+     <textarea id="cpValue" rows="2" maxlength="2000" placeholder="在这里输入文字" spellcheck="false"></textarea>
+     <h4><label for="cpFont">字体</label><button id="cpFontAdd" class="text"><i data-i="plus"></i>导入字体</button></h4>
+     <input hidden type="file" id="cpFontFile" accept=".ttf,.otf,.woff,.woff2">
+     <div class="select"><select id="cpFont"></select><i data-i="chevron"></i></div>
+    </div>
+    <div id="cpPaint">
+     <h4><label for="cpColor">颜色</label><span id="cpStrokeBox"><input type="checkbox" id="cpStroke"><label for="cpStroke">描边</label><input type="color" id="cpEdge" aria-label="描边颜色" value="#ffffff"></span></h4>
+     <div id="cpColors"><input type="color" id="cpColor" title="自定义颜色" aria-label="自定义颜色"></div>
+    </div>
+    <div class="cpRange"><label for="cpSize">大小</label><input id="cpSize" type="range" min="1" max="150" value="25"><output for="cpSize"></output></div>
+    <div class="cpRange"><label for="cpAngle">旋转</label><input id="cpAngle" type="range" min="-180" max="180" value="0"><output for="cpAngle"></output></div>
+   </div>
+   <div id="cpStack" hidden>
+    <h4>图层<div class="cpRow">
+     <button id="cpLower" title="下移一层" aria-label="下移一层"><i data-i="chevron"></i></button>
+     <button id="cpRaise" title="上移一层" aria-label="上移一层"><i data-i="chevron"></i></button>
+     <button id="cpCopy" title="复制图层" aria-label="复制图层"><i data-i="copy"></i></button>
+     <button id="cpDelete" title="删除图层" aria-label="删除图层"><i data-i="trash"></i></button>
+    </div></h4>
+    <div id="cpLayers"></div>
+   </div>
+   <div class="cpNote" id="cpGuide">可拖入或粘贴图片，添加后在画布上拖动摆放。导入的素材和字体仅在本页使用。</div>
+   </div>
+  </section>
+ </div>
+ <div id="cpMessage" role="alert" hidden></div>
+ <div class="cpBottom">
+  <div class="cpRange"><label for="cpWidth">方板边长</label><input type="range" id="cpWidth" min="8" max="150"><output for="cpWidth"></output></div>
+  <button id="cpCancel">取消</button>
+  <button class="primary" id="cpApply"></button>
+ </div>
+</dialog>
+<dialog id="maskEditor" aria-labelledby="maskTitle">
+<h3><span id="maskTitle">调整去背景范围</span><button id="maskClose" aria-label="取消调整"><i data-i="x"></i></button></h3>
+<div class="maskBar">
+<div class="maskGroup"><button data-operation="1">剔除</button><button data-operation="0">恢复</button></div>
+<div class="maskGroup"><button data-shape="wand">点选相似色</button><button data-shape="brush">画笔</button><button data-shape="box">框选</button></div>
+<div class="maskGroup"><button id="maskUndo" title="撤销调整"><i data-i="undo"></i></button><button id="maskRedo" title="重做调整"><i data-i="redo"></i></button></div>
+</div>
+<div id="maskView">
+<div id="maskPad"><canvas id="maskImage" aria-label="选择要剔除或恢复的图纸区域"></canvas></div>
+<div id="brushPreview" aria-hidden="true" hidden>
+<svg><g id="brushGrid"><path id="brushFill"/><path id="brushHalo"/><path id="brushEdge"/></g></svg>
+<span id="brushTag"></span>
+</div>
+</div>
+<div class="maskBar"><small id="maskCount" aria-live="polite"></small><div class="maskGroup"><button id="maskSmaller" title="缩小选区视图"><i data-i="minus"></i></button><button id="maskFit">100%</button><button id="maskLarger" title="放大选区视图"><i data-i="plus"></i></button></div></div>
+<div class="maskBar" id="maskRange"><label for="maskValue" id="maskLabel">颜色容差</label><input type="range" id="maskValue" min="0" max="150" value="52"><output id="maskOutput" for="maskValue"></output></div>
+<div class="maskBar"><button class="text" id="maskReset">恢复原图</button><button id="maskCancel">取消</button><button class="primary" id="maskApply">应用到图纸</button></div>
+</dialog>
+<dialog id="toneDialog" aria-labelledby="toneTitle">
+ <h3><span id="toneTitle"><i data-i="tune"></i>放豆音色</span><button id="toneClose" aria-label="关闭音色设置"><i data-i="x"></i></button></h3>
+ <div id="tonePresets" role="group" aria-label="音色预设">
+  <button data-tone="plastic"><i></i>原声塑料</button>
+  <button data-tone="wood"><i></i>温润木珠</button>
+  <button data-tone="glass"><i></i>清透玻璃</button>
+  <button data-tone="felt"><i></i>柔软毛毡</button>
+ </div>
+ <div id="toneControls">
+  <div class="control"><label for="tonePitch">音高</label><output id="tonePitchOut" for="tonePitch"></output></div>
+  <input type="range" id="tonePitch" min="-12" max="12" step="1">
+  <div class="control"><label for="toneCrisp">清脆度</label><output id="toneCrispOut" for="toneCrisp"></output></div>
+  <input type="range" id="toneCrisp" min="0" max="100">
+  <div class="control"><label for="toneTail">余音长度</label><output id="toneTailOut" for="toneTail"></output></div>
+  <input type="range" id="toneTail" min="40" max="180" step="5">
+ </div>
+ <small id="toneNote"></small>
+ <div id="toneActions"><button id="toneReset" class="text"><i data-i="reset"></i>恢复默认</button><button id="toneListen" class="secondary"><i data-i="volume"></i>试听</button><button id="toneApply" class="primary">应用音色</button></div>
+</dialog>
+<dialog id="mergeDialog" aria-labelledby="mergeTitle">
+<h3><span id="mergeTitle"><i data-i="merge"></i>合并颜色</span><button id="mergeClose" aria-label="关闭"><i data-i="x"></i></button></h3>
+<div class="mergeMain">
+ <div class="mergeLeft">
+  <div class="mergeSwitch"><button id="mergeBefore">原图纸</button><button id="mergeAfter">合并后</button></div>
+  <div class="mergeStage"><canvas id="mergePreview" aria-label="图纸预览，点击可选择格子原来的色号"></canvas></div>
+  <small id="mergeNote"></small>
+ </div>
+ <div class="mergeRight">
+  <div class="mergeHeading"><strong id="mergePicked"></strong><button class="text" id="mergeNearest" title="按与第一个所选色号的色差排序">相近优先</button><button class="text" id="mergeClear">清空</button></div>
+  <div id="mergeSources" class="mergeList" role="group" aria-label="选择图纸上的颜色，可多选"></div>
+  <div class="mergeHeading"><strong>合并为</strong><span id="mergeDestination"></span><button id="mergeScope" class="text"></button></div>
+  <input id="mergeSearch" placeholder="搜索色号，如 F12" aria-label="搜索目标色号" autocomplete="off" maxlength="10" hidden>
+  <div id="mergeOptions" class="mergeList" role="group" aria-label="选择目标颜色"></div>
+ </div>
+</div>
+<div class="mergeBottom"><span id="mergeSummary" role="status"></span><button id="mergeCancel" class="text">取消</button><button id="mergeApply" class="primary">确认合并</button></div>
+</dialog>
+<dialog id="modal"><h3><span id="title"></span><button id="close"><i data-i="x"></i></button></h3><div id="body"></div></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>
